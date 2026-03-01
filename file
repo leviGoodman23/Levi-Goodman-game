@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Tic Tac Toe</title>
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #141E30, #243B55);
+    color: white;
+    text-align: center;
+}
+
+h1 {
+    margin-top: 20px;
+}
+
+#modeSelect button, #resetScores {
+    padding: 10px 20px;
+    margin: 5px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    background: #00c6ff;
+    color: black;
+    transition: 0.3s;
+}
+
+#modeSelect button:hover, #resetScores:hover {
+    background: #0072ff;
+    color: white;
+}
+
+#scoreboard {
+    margin-top: 15px;
+    font-size: 18px;
+}
+
+#board {
+    display: grid;
+    grid-template-columns: repeat(3, 100px);
+    grid-gap: 10px;
+    justify-content: center;
+    margin-top: 30px;
+}
+
+.cell {
+    width: 100px;
+    height: 100px;
+    background: rgba(255,255,255,0.1);
+    font-size: 40px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    border-radius: 10px;
+    transition: 0.3s;
+}
+
+.cell:hover {
+    background: rgba(255,255,255,0.3);
+}
+
+#status {
+    margin-top: 15px;
+    font-size: 18px;
+}
+</style>
+</head>
+<body>
+
+<h1>🎮 Tic Tac Toe</h1>
+
+<div id="modeSelect">
+    <button onclick="setMode('easy')">Easy</button>
+    <button onclick="setMode('medium')">Medium</button>
+    <button onclick="setMode('hard')">Hard</button>
+</div>
+
+<div id="scoreboard">
+    🧑 Player: <span id="playerScore">0</span> |
+    🤖 AI: <span id="aiScore">0</span> |
+    🤝 Draws: <span id="drawScore">0</span>
+    <br>
+    <button id="resetScores" onclick="resetScores()">Reset Scores</button>
+</div>
+
+<div id="board"></div>
+<div id="status"></div>
+
+<script>
+let board = Array(9).fill("");
+let player = "X";
+let ai = "O";
+let gameActive = true;
+let difficulty = "easy";
+
+let playerScore = 0;
+let aiScore = 0;
+let drawScore = 0;
+
+const boardDiv = document.getElementById("board");
+const statusDiv = document.getElementById("status");
+
+function setMode(mode) {
+    difficulty = mode;
+    resetGame();
+}
+
+function resetGame() {
+    board = Array(9).fill("");
+    gameActive = true;
+    statusDiv.textContent = "";
+    boardDiv.innerHTML = "";
+    for (let i = 0; i < 9; i++) {
+        const cell = document.createElement("div");
+        cell.classList.add("cell");
+        cell.dataset.index = i;
+        cell.addEventListener("click", playerMove);
+        boardDiv.appendChild(cell);
+    }
+}
+resetGame();
+
+function playerMove(e) {
+    const index = e.target.dataset.index;
+    if (!gameActive || board[index] !== "") return;
+
+    makeMove(index, player);
+
+    if (checkWin(player)) {
+        playerScore++;
+        updateScores();
+        statusDiv.textContent = "🎉 You Win!";
+        gameActive = false;
+        setTimeout(resetGame, 1500);
+        return;
+    }
+
+    if (!board.includes("")) {
+        drawScore++;
+        updateScores();
+        statusDiv.textContent = "🤝 It's a Draw!";
+        gameActive = false;
+        setTimeout(resetGame, 1500);
+        return;
+    }
+
+    setTimeout(aiMove, 500);
+}
+
+function aiMove() {
+    let move;
+    if (difficulty === "easy") {
+        move = randomMove();
+    } else if (difficulty === "medium") {
+        move = Math.random() < 0.5 ? randomMove() : bestMove();
+    } else {
+        move = bestMove();
+    }
+
+    makeMove(move, ai);
+
+    if (checkWin(ai)) {
+        aiScore++;
+        updateScores();
+        statusDiv.textContent = "🤖 AI Wins!";
+        gameActive = false;
+        setTimeout(resetGame, 1500);
+        return;
+    }
+
+    if (!board.includes("")) {
+        drawScore++;
+        updateScores();
+        statusDiv.textContent = "🤝 It's a Draw!";
+        gameActive = false;
+        setTimeout(resetGame, 1500);
+    }
+}
+
+function makeMove(index, symbol) {
+    board[index] = symbol;
+    boardDiv.children[index].textContent = symbol;
+}
+
+function randomMove() {
+    const empty = board.map((v,i)=>v===""?i:null).filter(v=>v!==null);
+    return empty[Math.floor(Math.random() * empty.length)];
+}
+
+function bestMove() {
+    // Win if possible
+    for (let i = 0; i < 9; i++) {
+        if (board[i] === "") {
+            board[i] = ai;
+            if (checkWin(ai)) { board[i] = ""; return i; }
+            board[i] = "";
+        }
+    }
+    // Block player
+    for (let i = 0; i < 9; i++) {
+        if (board[i] === "") {
+            board[i] = player;
+            if (checkWin(player)) { board[i] = ""; return i; }
+            board[i] = "";
+        }
+    }
+    return randomMove();
+}
+
+function checkWin(symbol) {
+    const wins = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+    ];
+    return wins.some(combo =>
+        combo.every(i => board[i] === symbol)
+    );
+}
+
+function updateScores() {
+    document.getElementById("playerScore").textContent = playerScore;
+    document.getElementById("aiScore").textContent = aiScore;
+    document.getElementById("drawScore").textContent = drawScore;
+}
+
+function resetScores() {
+    playerScore = 0;
+    aiScore = 0;
+    drawScore = 0;
+    updateScores();
+}
+</script>
+
+</body>
+</html>
